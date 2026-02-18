@@ -1,73 +1,64 @@
 import { useEffect, useState } from "react";
-import type { Task } from "./types";
-import { createTask, deleteTask, getAllTasks, toggleTask } from "./api";
-import TaskForm from "./components/taskform";
-import TaskList from "./components/tasklist";
+import MovieCard from "./components/MovieCard";
+
+interface Movie {
+  _id: string;
+  title: string;
+  director: string;
+  year: number;
+  genre: string;
+  poster?: string;
+}
 
 export default function App() {
-  // 1) State tasks
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [search, setSearch] = useState("");
+  const [genre, setGenre] = useState("");
+  const [sortByYear, setSortByYear] = useState(false); 
 
-  // 2) useEffect : charger au démarrage
   useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const data = await getAllTasks();
-        setTasks(data);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erreur inconnue");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    let url = `http://localhost:3000/api/movies?title=${search}`;
 
-  // Create
-  async function handleCreate(label: string) {
-    setError(null);
-    try {
-      const created = await createTask(label);
-      setTasks((prev) => [created, ...prev]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inconnue");
-    }
-  }
+    if (genre) url += `&genre=${genre}`; //ajout dans l'url
+    if (sortByYear) url += `&sort=year`; 
 
-  // Toggle
-  async function handleToggle(id: number) {
-    setError(null);
-    try {
-      const updated = await toggleTask(id);
-      setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inconnue");
-    }
-  }
-
-  // Delete
-  async function handleDelete(id: number) {
-    setError(null);
-    try {
-      await deleteTask(id);
-      setTasks((prev) => prev.filter((t) => t.id !== id));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inconnue");
-    }
-  }
+    fetch(url)
+      .then((res) => res.json())
+      .then((data) => setMovies(data));
+  }, [search, genre, sortByYear]);
 
   return (
-    <div style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
-      <h1>Task Manager</h1>
+    <div>
+      <h1>Movie</h1>
 
-      <TaskForm onCreate={handleCreate} />
+      {/* Barre simple */}
+      <input
+        type="text"
+        placeholder="Rechercher..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
 
-      {loading && <p>Chargement...</p>}
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
+      <select
+        value={genre}
+        onChange={(e) => setGenre(e.target.value)}
+      >
+        <option value="">Tous</option>
+        <option value="Action">Action</option>
+        <option value="Drama">Drama</option>
+        <option value="Science-Fiction">Science-Fiction</option>
+      </select>
 
-      <TaskList tasks={tasks} onToggle={handleToggle} onDelete={handleDelete} />
+      {/*Bouton simple */}
+      <button onClick={() => setSortByYear(true)}>
+        Trier par année
+      </button>
+
+      <div>
+        {movies.map((movie) => (
+          <MovieCard key={movie._id} movie={movie} onDelete={() => {}} />
+        ))}
+      </div>
     </div>
   );
 }
